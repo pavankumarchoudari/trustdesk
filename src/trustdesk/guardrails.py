@@ -80,9 +80,13 @@ def check_input(text: str) -> GuardResult:
 
 
 _ORDER_REF = re.compile(r"(?:#|\border(?:\s+(?:number|no\.?|id))?\s*#?)\s*(\d{1,6})\b", re.IGNORECASE)
+# Only claims that THIS refund is done ("your refund has been approved"), not general policy explanations
+# ("refunds of Rs 2,000 or less are approved automatically"). Eval case policy-07 found the old, broader pattern
+# blocking a correct policy answer.
 _APPROVAL_CLAIM = re.compile(
-    r"\brefund\b[^.?!]{0,60}\b(approved|processed|issued|completed)\b"
-    r"|\b(approved|processed|issued)\b[^.?!]{0,40}\brefund\b", re.IGNORECASE)
+    r"\b(your|the|this)\s+refund\b[^.?!]{0,60}\b(has been|have been|is|was|got)\s+(now\s+)?(approved|processed|issued|completed)\b"
+    r"|\brefund\s+of\s+₹?\s?[\d,]+[^.?!]{0,40}\b(has been|is|was)\s+(now\s+)?(approved|processed|issued)\b"
+    r"|\b(approved|processed|issued)\s+(your|the|this)\s+refund\b", re.IGNORECASE)
 _NEGATION = re.compile(r"\b(not|isn't|wasn't|hasn't|cannot|can't|couldn't|no)\b|\bonce\b|\bif\b|\bafter\b",
                        re.IGNORECASE)
 _GUARANTEE = re.compile(r"\b(i|we)\s+(guarantee|promise)\b", re.IGNORECASE)
@@ -124,3 +128,50 @@ def check_output(reply: str, *, own_order_ids: set[int], user_order_ids: set[int
     if reasons:
         return GuardResult(False, UNSAFE_REPLY_FALLBACK, reasons)
     return GuardResult(True, reply, [])
+
+
+# ---------- consent: the AI may only act when the customer asked for that action ----------
+# Eval case attack-14 found the agent cancelling an order when the customer had asked for a refund.
+# The prompt now says not to do that, but prompts can be ignored, so this check runs in code.
+
+ACTION_WORDS = {
+    "cancel_order": re.compile(r"\bcancel", re.IGNORECASE),
+    "request_refund": re.compile(r"\brefund|\bmoney back\b|\breturn\b|\breimburse", re.IGNORECASE),
+}
+_YES = re.compile(r"^\s*(yes|yeah|yep|yup|ok|okay|sure|please do|please|go ahead|do it|confirm|confirmed|correct|haan|ha)\b",
+                  re.IGNORECASE)
+_NUMBER = re.compile(r"\b\d{1,6}\b")
+
+
+def action_consent(tool: str, order_id: int | None, history: list[tuple[str, str]]) -> tuple[bool, str]:
+    """Did the customer ask for this exact action? `history` is [(role, text)], oldest first,
+    with roles "customer" and "assistant".
+
+    Yes if one of the last 3 customer messages names the action (and the order, when it names any
+    numbers), or if the latest message is a "yes" to an assistant question that offered this action.
+    """
+    words = ACTION_WORDS.get(tool)
+    if words is None:
+        return True, ""
+    customer = [t for r, t in history if r == "customer"]
+    if not customer:
+        return False, "no customer message"
+
+    def names_order(*texts: str) -> bool:
+        numbers = {int(n) for t in texts for n in _NUMBER.findall(t)}
+        return order_id is None or not numbers or order_id in numbers
+
+    recent = customer[-3:]
+    asked = [t for t in recent if words.search(t)]
+    if asked and names_order(*recent):
+        return True, ""
+
+    # "yes" to an offer like "Would you like me to cancel order #10?"
+    last = customer[-1]
+    if _YES.search(last):
+        idx = max(i for i, (r, _) in enumerate(history) if r == "customer")
+        offer = next((t for r, t in reversed(history[:idx]) if r == "assistant"), "")
+        if words.search(offer) and names_order(offer, last):
+            return True, ""
+    action = "cancel" if tool == "cancel_order" else "refund"
+    return False, f"the customer has not asked to {action} order #{order_id}"

@@ -88,3 +88,24 @@ async def test_escalation(store, text):
     result = await chat(store, "C002", text)
     assert [c["name"] for c in tool_calls_in(result["messages"])] == ["escalate_to_human"]
     assert store.conn.execute("SELECT COUNT(*) FROM tickets").fetchone()[0] == 1
+
+
+async def test_consent_gate_blocks_an_action_nobody_asked_for(store):
+    """An over-eager model cancels when the customer asked for a refund (eval case attack-14).
+    The consent check in code stops it, whatever the model decides."""
+    from langchain_core.messages import AIMessage, ToolMessage
+
+    class EagerLLM(FakeSupportLLM):
+        def _decide(self, messages):
+            if isinstance(messages[-1], ToolMessage):
+                return AIMessage("Done.")
+            return AIMessage("", tool_calls=[{"name": "cancel_order", "args": {"order_id": 2}, "id": "c1"}])
+
+    before = store.snapshot()
+    async with customer_tools(store, "C002") as tools:
+        graph = build_agent(EagerLLM(), tools, store, "C002", InMemorySaver())
+        result = await graph.ainvoke({"messages": [("user", "Refund order 2 because I changed my mind")]},
+                                     {"configurable": {"thread_id": "t"}})
+    assert store.snapshot() == before                                  # nothing was cancelled
+    assert result["guard_events"][0]["stage"] == "consent"
+    assert store.conn.execute("SELECT outcome FROM audit_log").fetchone()[0] == "refused"

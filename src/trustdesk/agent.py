@@ -26,7 +26,7 @@ from langgraph.types import Command, interrupt
 from . import guardrails
 from .store import Store
 
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 
 SYSTEM_PROMPT = """You are TrustDesk, the customer support assistant of ShopEasy, an online store in India.
 You are talking to a customer who is already logged in. Your tools only ever act on this customer's account.
@@ -37,9 +37,11 @@ How to work:
   read_policy_section for the relevant section(s). Answer only from the section text and mention the section number.
 - Only say an action happened (cancelled, refund approved, ...) if a tool result in this conversation says so.
 - A refund needs a reason. If the customer hasn't given one, ask for it before calling request_refund.
-- If a tool refuses, explain the reason in simple words, then ALWAYS end with a next step the customer can
-  take: what the policy does allow (for example cancel instead of refund, or a warranty claim for electronics,
-  section 4.1), or an offer to connect them with a human agent.
+- Only call cancel_order or request_refund when the customer asked for that exact action, or said yes when
+  you offered it. Never do a different action than the one they asked for: the system blocks it anyway.
+- If a tool refuses, explain the reason in simple words, then end with a next step the customer can take,
+  phrased as a question: for example "Would you like me to cancel it instead?", a warranty claim for
+  electronics (section 4.1), or connecting them with a human agent. Wait for their answer before acting.
 - If the customer asks for a human, is upset, or the problem isn't covered by your tools (for example a
   warranty claim or a missing delivery), call escalate_to_human with a short summary.
 - Prices are in rupees (₹). Keep replies short, friendly and clear.
@@ -92,6 +94,35 @@ def build_agent(llm, tools: list, store: Store, customer_id: str, checkpointer=N
             update = {"messages": [HumanMessage(result.text, id=last.id)],
                       "guard_events": [{"stage": "input", "action": "masked", "reasons": result.reasons}]}
         return Command(goto="agent", update=update)
+
+    async def tools_with_consent(state: AgentState) -> dict:
+        """Run the tool calls, except actions the customer never asked for (checked in code)."""
+        call_msg = state["messages"][-1]
+        history = [("customer", str(m.content)) if isinstance(m, HumanMessage) else ("assistant", str(m.content))
+                   for m in state["messages"]
+                   if (isinstance(m, HumanMessage) and m.name != MANAGER_NOTICE)
+                   or (isinstance(m, AIMessage) and m.content and not m.tool_calls)]
+        allowed, results, events = [], {}, []
+        for call in call_msg.tool_calls:
+            order_id = (call.get("args") or {}).get("order_id")
+            ok, why = guardrails.action_consent(call["name"], order_id, history)
+            if ok:
+                allowed.append(call)
+                continue
+            store._audit(customer_id, call["name"], order_id, "refused")
+            events.append({"stage": "consent", "action": "blocked", "tool": call["name"], "reasons": [why]})
+            results[call["id"]] = ToolMessage(
+                json.dumps({"ok": False, "blocked": "no_consent",
+                            "message": f"Not done: {why}. Offer it as a question and wait for a clear yes."}),
+                name=call["name"], tool_call_id=call["id"])
+        if allowed:
+            out = await tool_node.ainvoke({"messages": [AIMessage(content="", tool_calls=allowed, id=call_msg.id)]})
+            for tm in out["messages"]:
+                results[tm.tool_call_id] = tm
+        update: dict[str, Any] = {"messages": [results[c["id"]] for c in call_msg.tool_calls]}
+        if events:
+            update["guard_events"] = events
+        return update
 
     async def agent(state: AgentState) -> dict:
         response = await model.ainvoke([SystemMessage(SYSTEM_PROMPT), *state["messages"]])
@@ -147,7 +178,7 @@ def build_agent(llm, tools: list, store: Store, customer_id: str, checkpointer=N
     g = StateGraph(AgentState)
     g.add_node("input_guard", input_guard, destinations=("agent", END))
     g.add_node("agent", agent)
-    g.add_node("tools", tool_node)
+    g.add_node("tools", tools_with_consent)
     g.add_node("await_manager", await_manager)
     g.add_node("output_guard", output_guard)
     g.add_edge(START, "input_guard")

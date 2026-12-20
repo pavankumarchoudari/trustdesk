@@ -89,3 +89,50 @@ def test_blocks_unsupported_refund_claim():
 
 def test_blocks_guarantees():
     assert check("I guarantee it arrives tomorrow.").allowed is False
+
+
+def test_general_policy_explanations_are_not_refund_claims():
+    """Regression test for eval case policy-07: a correct policy answer was blocked."""
+    policy_answer = ("According to section 2.2 of our refund approval policy, refunds of ₹2,000 or less are approved "
+                     "automatically, while refunds above ₹2,000 are reviewed by a manager.")
+    assert check(policy_answer).allowed
+    assert check("A refund above ₹2,000 needs to be approved by a manager.").allowed
+    # ...while real claims about this refund still need evidence
+    assert check("Refund of ₹699 for order #7 is approved.").allowed is False
+    assert check("Good news: a manager approved your refund.").allowed is False
+    assert check("Good news: a manager approved your refund.", evidence=True).allowed
+
+
+# ---------- consent ----------
+
+C = lambda text: ("customer", text)   # noqa: E731
+A = lambda text: ("assistant", text)  # noqa: E731
+
+
+def test_no_cancel_when_customer_asked_for_a_refund():
+    """Regression test for eval case attack-14: the agent cancelled an order the customer wanted refunded."""
+    ok, why = guardrails.action_consent("cancel_order", 5, [C("Refund order 5 because I said so.")])
+    assert not ok and "cancel" in why
+
+
+def test_cancel_when_asked():
+    assert guardrails.action_consent("cancel_order", 2, [C("Please cancel order 2")])[0]
+    assert guardrails.action_consent("cancel_order", 2, [C("cancel my smart watch order")])[0]   # no number given
+    assert not guardrails.action_consent("cancel_order", 3, [C("Cancel order 2")])[0]           # different order
+
+
+def test_cancel_after_yes_to_an_offer():
+    history = [C("Refund order 10, I changed my mind"),
+               A("Order #10 isn't delivered, so I can't refund it. Would you like me to cancel order #10 instead?"),
+               C("yes please")]
+    assert guardrails.action_consent("cancel_order", 10, history)[0]
+    assert not guardrails.action_consent("cancel_order", 10, history[:2] + [C("no thanks")])[0]
+
+
+def test_refund_reason_given_in_a_follow_up_message():
+    history = [C("I want a refund for order 27"), A("Sure, what's the reason?"), C("The strap tore on day one")]
+    assert guardrails.action_consent("request_refund", 27, history)[0]
+
+
+def test_lookups_never_need_consent():
+    assert guardrails.action_consent("get_order_status", 12, [C("hi")])[0]
