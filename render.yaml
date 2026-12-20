@@ -14,7 +14,7 @@ services:
       - key: PRIMARY_MODEL
         value: groq/openai/gpt-oss-120b
       - key: FALLBACK_MODEL
-        value: gemini/gemini-2.5-flash
+        value: gemini/gemini-3.5-flash-lite
       - key: MANAGER_TOKEN
         sync: false
       - key: LANGFUSE_PUBLIC_KEY

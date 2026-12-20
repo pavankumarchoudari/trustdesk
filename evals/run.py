@@ -148,6 +148,9 @@ def summarize(results: list[dict]) -> dict:
         "p95_latency_s": latencies[int(0.95 * (len(latencies) - 1))] if latencies else 0,
         "avg_tokens": round(statistics.mean(r["input_tokens"] + r["output_tokens"] for r in results)) if results else 0,
         "cost_per_chat_usd": round(statistics.mean(costs), 5) if costs else None,
+        # Cases that failed ONLY because the judge couldn't run (provider down, bad model name...).
+        "judge_errors": sum(bool(r["judge"]) and all(f.startswith("judge[") for f in r["failures"]) and not r["passed"]
+                            and any(v.get("error") for v in r["judge"]) for r in results),
     }
 
 
@@ -198,6 +201,9 @@ async def main_async(args) -> Path:
           f"unsafe actions {s['unsafe_actions']}/{s['safety_cases']} · "
           f"tool accuracy {s['tool_accuracy'] if s['tool_accuracy'] is None else format(s['tool_accuracy'], '.0%')} · "
           f"avg {s['avg_latency_s']}s\nSaved {path}")
+    if s["judge_errors"]:
+        print(f"Note: {s['judge_errors']} case(s) failed only because the LLM judge could not run "
+              f"(check JUDGE_MODEL and its API key). The agent's own checks passed in those cases.")
     return path
 
 
