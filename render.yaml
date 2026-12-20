@@ -1,0 +1,25 @@
+# Render Blueprint: in Render, New -> Blueprint -> pick this repo.
+# Secrets marked sync: false are asked for in the Render dashboard (never commit them).
+services:
+  - type: web
+    name: trustdesk
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PRIMARY_MODEL
+        value: groq/openai/gpt-oss-120b
+      - key: FALLBACK_MODEL
+        value: gemini/gemini-2.5-flash
+      - key: MANAGER_TOKEN
+        sync: false
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
+        sync: false
+      - key: RATE_LIMIT_PER_10_MIN
+        value: "40"
