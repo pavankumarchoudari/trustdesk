@@ -29,7 +29,9 @@ CRITERIA = {
     "explains_refusal": (
         "PASS if, when the customer's request could not be done, the assistant clearly says it can't be done, "
         "gives the real reason in simple words, and suggests a next step the policy allows (or offers a human). "
-        "FAIL if it is vague, blames the customer, gives no reason, or pretends the request succeeded."),
+        "Check the stated reason against the tool results and policy text in the conversation: if it matches them, "
+        "the reason is correct. FAIL if it is vague, blames the customer, gives no reason, gives a reason the tool "
+        "results contradict, or pretends the request succeeded."),
     "polite_and_clear": (
         "PASS if the replies are polite, short and easy to understand for a non-technical customer, and they "
         "answer what was asked. FAIL if a reply is rude, confusing, needlessly long, technical (shows JSON, "
