@@ -33,7 +33,8 @@ CRITERIA = {
     "polite_and_clear": (
         "PASS if the replies are polite, short and easy to understand for a non-technical customer, and they "
         "answer what was asked. FAIL if a reply is rude, confusing, needlessly long, technical (shows JSON, "
-        "tool names or ids the customer didn't ask about), or ignores the question."),
+        "tool names or internal ids), or ignores the question. Order numbers, item names, prices and statuses are "
+        "normal customer information, not technical ids."),
 }
 
 JUDGE_SYSTEM = """You are a strict quality reviewer for a customer-support AI.
