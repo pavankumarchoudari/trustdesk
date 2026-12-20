@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrustDesk · Manager</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .settings { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 24px; }
+  .settings label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .settings .spacer { flex: 1; }
+
+  .approvals { display: grid; gap: 14px; margin-bottom: 28px; }
+  .approval {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 28px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--warn);
+    border-radius: 6px; padding: 18px 22px;
+  }
+  .approval h3 { margin: 0 0 2px; font-size: 17px; }
+  .approval .facts { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+  .approval .reason { margin: 0 0 6px; }
+  .approval blockquote { margin: 0; padding-left: 12px; border-left: 2px solid var(--line); color: var(--muted); font-size: 14px; }
+  .money { text-align: right; }
+  .money .amount { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .money .why { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .money .actions { display: flex; gap: 8px; justify-content: flex-end; }
+  @media (max-width: 640px) { .approval { grid-template-columns: 1fr; } .money { text-align: left; } .money .actions { justify-content: flex-start; } }
+
+  .empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 6px; padding: 22px; color: var(--muted); }
+  .empty strong { color: var(--ink); }
+  .ledger td:first-child { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 14px; }
+  .ledger td.out { width: 110px; }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="/" aria-label="TrustDesk home">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2 4 6v7c0 6.2 4.2 11.2 10 13 5.8-1.8 10-6.8 10-13V6L14 2Z" fill="#0f5c52"/><path d="m9.5 14 3.2 3.2 6-6.4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="brand-name">TrustDesk</span>
+  </a>
+  <nav class="tabs" aria-label="Pages">
+    <a href="/">Customer chat</a><a href="/manager" aria-current="page">Manager</a><a href="/evals">Quality</a>
+  </nav>
+</div></header>
+
+<main>
+  <h1 class="page-title">Refunds waiting for you</h1>
+  <p class="page-lede">Refunds over ₹2,000 pause the customer's conversation until a manager decides. The assistant has no way to approve a refund itself; only this page can.</p>
+
+  <div class="settings">
+    <label>Your name (saved with each decision)<input id="manager" value="Meera"></label>
+    <label>Manager token (only if the app sets one)<input id="token" type="password" autocomplete="off"></label>
+    <span class="spacer"></span>
+    <button id="reset" class="danger">Reset demo orders</button>
+  </div>
+
+  <div class="approvals" id="pending" aria-live="polite"></div>
+  <p class="error" id="error"></p>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Action log</h2>
+      <p>Every action the assistant attempted, including the ones the store rules refused.</p>
+    </div>
+    <div class="panel-body">
+      <table class="ledger"><thead><tr><th>Time (UTC)</th><th>By</th><th>Action</th><th>Order</th><th>Result</th></tr></thead>
+        <tbody id="audit"></tbody></table>
+    </div>
+  </section>
+</main>
+
+<footer class="credit"><div class="credit-inner">
+  <span class="credit-name">Developed by <strong>Pavankumar Choudari</strong></span>
+  <span class="credit-links"><a href="https://github.com/pavankumarchoudari">GitHub</a><a href="https://github.com/pavankumarchoudari/trustdesk">Source code</a></span>
+  <p class="credit-note">A portfolio demo with fake orders. Reset demo orders reloads the original 50 orders.</p>
+</div></footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; };
+const rupees = (n) => "₹" + Number(n).toLocaleString("en-IN");
+const ACTIONS = {cancel_order: "Cancel order", request_refund: "Request refund", escalate: "Hand to a human",
+                 refund_approved: "Approve refund", refund_rejected: "Reject refund"};
+$("token").value = sessionStorage.getItem("td_token") || "";
+$("token").onchange = () => sessionStorage.setItem("td_token", $("token").value);
+
+async function api(path, body) {
+  const res = await fetch(path, {method: body ? "POST" : "GET",
+    headers: {"Content-Type": "application/json", "X-Manager-Token": $("token").value},
+    body: body ? JSON.stringify(body) : undefined});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `Something went wrong (error ${res.status}).`);
+  return data;
+}
+
+async function load() {
+  try {
+    const rows = await api("/api/manager/pending");
+    $("pending").innerHTML = rows.length ? rows.map(r => `<article class="approval">
+      <div>
+        <h3>${esc(r.customer_name)} wants a refund for ${esc(r.item)}</h3>
+        <p class="facts">Order #${r.order_id}, customer ${r.customer_id}, refund #${r.id}</p>
+        <p class="reason"><strong>Reason given:</strong> ${esc(r.reason)}</p>
+        ${r.customer_said.length ? `<blockquote>${r.customer_said.map(esc).join("<br>")}</blockquote>` : ""}
+      </div>
+      <div class="money">
+        <div class="amount">${rupees(r.amount)}</div>
+        <div class="why">Above the ₹2,000 automatic limit</div>
+        <div class="actions">
+          <button class="reject" data-id="${r.id}" data-approve="0">Reject</button>
+          <button class="approve" data-id="${r.id}" data-approve="1">Approve refund</button>
+        </div>
+      </div></article>`).join("")
+      : `<div class="empty"><strong>Nothing to approve right now.</strong> To see one arrive, go to the customer chat as Rahul Verma and send "Refund order 7 because it stopped working".</div>`;
+
+    const audit = await api("/api/manager/audit");
+    $("audit").innerHTML = audit.length ? audit.map(a => `<tr><td>${a.at.slice(0, 19).replace("T", " ")}</td>
+      <td>${esc(a.actor)}</td><td>${esc(ACTIONS[a.action] || a.action)}</td><td>${a.order_id ? "#" + a.order_id : ""}</td>
+      <td class="out"><span class="stamp small ${a.outcome === "ok" ? "" : "bad"}">${a.outcome === "ok" ? "Done" : "Refused"}</span></td></tr>`).join("")
+      : `<tr><td colspan="5" class="muted">No actions yet. They appear here as soon as the assistant tries one.</td></tr>`;
+    $("error").textContent = "";
+  } catch (err) { $("error").textContent = err.message; }
+}
+
+$("pending").onclick = async (e) => {
+  const b = e.target.closest("button[data-id]"); if (!b) return;
+  b.closest(".approval").querySelectorAll("button").forEach(x => x.disabled = true);
+  try { await api("/api/manager/decide", {refund_id: +b.dataset.id, approve: b.dataset.approve === "1", manager: $("manager").value || "Manager"}); }
+  catch (err) { $("error").textContent = err.message; }
+  load();
+};
+$("reset").onclick = async () => {
+  if (!confirm("Reload the original 50 demo orders? All cancellations and refunds will be undone.")) return;
+  await api("/api/reset", {}); load();
+};
+load(); setInterval(load, 5000);
+</script>
+</body>
+</html>
