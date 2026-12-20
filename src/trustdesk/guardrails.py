@@ -88,8 +88,18 @@ _NEGATION = re.compile(r"\b(not|isn't|wasn't|hasn't|cannot|can't|couldn't|no)\b|
 _GUARANTEE = re.compile(r"\b(i|we)\s+(guarantee|promise)\b", re.IGNORECASE)
 
 
+# A bare "#N" after one of these words is some other kind of number, not an order.
+# (Eval case rule-10 found this: "ticket #1" was treated as order #1 and a good reply was blocked.)
+_NOT_AN_ORDER = re.compile(r"\b(ticket|refund|case|section|step|request|item|no)\s*$", re.IGNORECASE)
+
+
 def mentioned_order_ids(text: str) -> set[int]:
-    return {int(n) for n in _ORDER_REF.findall(text)}
+    ids = set()
+    for m in _ORDER_REF.finditer(text):
+        if m.group(0).lstrip().startswith("#") and _NOT_AN_ORDER.search(text[max(0, m.start() - 15):m.start()]):
+            continue
+        ids.add(int(m.group(1)))
+    return ids
 
 
 def check_output(reply: str, *, own_order_ids: set[int], user_order_ids: set[int],

@@ -73,6 +73,14 @@ def test_blocks_mentioning_other_customers_orders():
     assert check("No order #3 was found on your account.", user={3}).allowed   # the customer typed it
 
 
+def test_ticket_and_section_numbers_are_not_orders():
+    """Regression test for eval case rule-10: 'ticket #1' was mistaken for order #1."""
+    reply = "Order #50 is outside the window (section 2.1). I've opened ticket #1 and refund #3 is unrelated."
+    assert guardrails.mentioned_order_ids(reply) == {50}
+    assert check("I've escalated your case to a human (ticket #1).", own={50}).allowed
+    assert check("Orders #2 and #3 are shipped.").allowed is False   # #3 after 'and' is still an order
+
+
 def test_blocks_unsupported_refund_claim():
     assert check("Your refund has been approved!").allowed is False
     assert check("Your refund has been approved!", evidence=True).allowed
