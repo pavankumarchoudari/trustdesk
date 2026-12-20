@@ -6,7 +6,7 @@ TrustDesk is the customer-support assistant for a demo online store. Customers c
 cancel and refund orders, or to ask about store rules. It doesn't just answer: it **changes real data**.
 So the project is built around one question: *how do you make an AI agent safe enough to trust with money?*
 
-**Live demo:** `<https://trustdesk-592d.onrender.com>` ·  *(free tier: the first load can take about a minute)*
+**Live demo:** `https://trustdesk-592d.onrender.com` ·  *(free tier: the first load can take about a minute)*
 
 ---
 
