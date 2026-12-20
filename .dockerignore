@@ -1,0 +1,10 @@
+.env
+.git
+.venv
+__pycache__
+.pytest_cache
+*.db
+tests
+evals/review_queue
+evals/calibration
+docs
