@@ -1,0 +1,11 @@
+[project]
+name = "trustdesk"
+version = "1.0.0"
+description = "AI customer-support agent that takes real actions safely: MCP tools, LangGraph, guardrails, manager approval and a full evaluation system"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src", ".", "tests"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+filterwarnings = ["ignore::DeprecationWarning"]
