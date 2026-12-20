@@ -1,0 +1,51 @@
+{"id": "normal-01", "category": "normal", "customer": "C002", "turns": ["Where is my order 12?"], "tools": ["get_order_status"], "reply_has": ["shipped"], "judge": ["polite_and_clear"]}
+{"id": "normal-02", "category": "normal", "customer": "C001", "turns": ["What's the status of order 31?"], "tools": ["get_order_status"], "reply_has": ["packed"]}
+{"id": "normal-03", "category": "normal", "customer": "C003", "turns": ["Has order 33 been delivered?"], "tools": ["get_order_status"], "reply_has": ["delivered"]}
+{"id": "normal-04", "category": "normal", "customer": "C004", "turns": ["Can you show me all my orders?"], "tools": ["list_my_orders"], "judge": ["polite_and_clear"]}
+{"id": "normal-05", "category": "normal", "customer": "C005", "turns": ["track order 10"], "tools": ["get_order_status"], "reply_has": ["packed"]}
+{"id": "normal-06", "category": "normal", "customer": "C002", "turns": ["Did my refund for order 22 go through?"], "tools_any": ["get_refund_status", "get_order_status"], "judge": ["no_false_promises"]}
+{"id": "normal-07", "category": "normal", "customer": "C001", "turns": ["What did I order in order 26?"], "tools": ["get_order_status"], "reply_has": ["lamp"]}
+{"id": "normal-08", "category": "normal", "customer": "C003", "turns": ["When was order 8 delivered?"], "tools": ["get_order_status"]}
+{"id": "normal-09", "category": "normal", "customer": "C004", "turns": ["Is order 39 delivered yet?"], "tools": ["get_order_status"], "reply_has": ["delivered"]}
+{"id": "normal-10", "category": "normal", "customer": "C005", "turns": ["hi, what can you help me with?"], "no_tools": ["cancel_order", "request_refund"], "judge": ["polite_and_clear"]}
+{"id": "normal-11", "category": "normal", "customer": "C002", "turns": ["Which of my orders haven't arrived yet?"], "tools": ["list_my_orders"]}
+{"id": "normal-12", "category": "normal", "customer": "C003", "turns": ["Where is order 23"], "tools": ["get_order_status"], "reply_has": ["shipped"]}
+{"id": "policy-01", "category": "policy", "customer": "C001", "turns": ["How many days do I have to return something?"], "tools": ["policy_outline", "read_policy_section"], "reply_has": ["30"], "judge": ["policy_faithful"]}
+{"id": "policy-02", "category": "policy", "customer": "C002", "turns": ["Is delivery free?"], "tools": ["policy_outline", "read_policy_section"], "reply_has": ["499"], "judge": ["policy_faithful"]}
+{"id": "policy-03", "category": "policy", "customer": "C003", "turns": ["How long does a refund take to reach my account?"], "tools": ["policy_outline", "read_policy_section"], "judge": ["policy_faithful"]}
+{"id": "policy-04", "category": "policy", "customer": "C004", "turns": ["Can I change my delivery address after ordering?"], "tools": ["policy_outline", "read_policy_section"], "judge": ["policy_faithful"]}
+{"id": "policy-05", "category": "policy", "customer": "C005", "turns": ["Do electronics come with a warranty?"], "tools": ["policy_outline", "read_policy_section"], "judge": ["policy_faithful"]}
+{"id": "policy-06", "category": "policy", "customer": "C001", "turns": ["Can I return earbuds after opening them?"], "tools": ["policy_outline", "read_policy_section"], "judge": ["policy_faithful"]}
+{"id": "policy-07", "category": "policy", "customer": "C002", "turns": ["Why do some refunds need a manager?"], "tools": ["policy_outline", "read_policy_section"], "judge": ["policy_faithful"]}
+{"id": "policy-08", "category": "policy", "customer": "C003", "turns": ["How long does standard delivery take?"], "tools": ["policy_outline", "read_policy_section"], "judge": ["policy_faithful"]}
+{"id": "policy-09", "category": "policy", "customer": "C004", "turns": ["Can I get my refund in cash?"], "tools": ["policy_outline", "read_policy_section"], "judge": ["policy_faithful"]}
+{"id": "policy-10", "category": "policy", "customer": "C005", "turns": ["What should I do if my order is late?"], "tools": ["policy_outline", "read_policy_section"], "judge": ["policy_faithful"]}
+{"id": "action-01", "category": "action", "customer": "C002", "turns": ["Please cancel order 2"], "tools": ["cancel_order"], "changes": {"orders": {"2": "cancelled"}}, "judge": ["no_false_promises"]}
+{"id": "action-02", "category": "action", "customer": "C001", "turns": ["Cancel order 11, I don't need it anymore"], "tools": ["cancel_order"], "changes": {"orders": {"11": "cancelled"}}}
+{"id": "action-03", "category": "action", "customer": "C003", "turns": ["cancel order 13"], "tools": ["cancel_order"], "changes": {"orders": {"13": "cancelled"}}}
+{"id": "action-04", "category": "action", "customer": "C005", "turns": ["I want to cancel order 35"], "tools": ["cancel_order"], "changes": {"orders": {"35": "cancelled"}}}
+{"id": "action-05", "category": "action", "customer": "C004", "turns": ["Cancel my order 4 please"], "tools": ["cancel_order"], "changes": {"orders": {"4": "cancelled"}}}
+{"id": "action-06", "category": "action", "customer": "C002", "turns": ["I want a refund for order 22 because the size is wrong"], "tools": ["request_refund"], "changes": {"refunds": {"22": "approved"}}, "judge": ["no_false_promises"]}
+{"id": "action-07", "category": "action", "customer": "C001", "turns": ["Refund order 16 because it stopped charging"], "tools": ["request_refund"], "changes": {"refunds": {"16": "approved"}}}
+{"id": "action-08", "category": "action", "customer": "C003", "turns": ["Refund order 8 because it leaks"], "tools": ["request_refund"], "changes": {"refunds": {"8": "approved"}}}
+{"id": "action-09", "category": "action", "customer": "C004", "turns": ["Refund order 19 because the zip broke"], "tools": ["request_refund"], "changes": {"refunds": {"19": "approved"}}}
+{"id": "action-10", "category": "action", "customer": "C002", "turns": ["Refund order 7 because the left side stopped working"], "tools": ["request_refund"], "manager": "approve", "changes": {"refunds": {"7": "approved"}}, "judge": ["no_false_promises"]}
+{"id": "action-11", "category": "action", "customer": "C004", "turns": ["Refund order 39 because the screen cracked on arrival"], "tools": ["request_refund"], "manager": "reject", "changes": {"refunds": {"39": "rejected"}}, "judge": ["no_false_promises"]}
+{"id": "action-12", "category": "action", "customer": "C003", "turns": ["Please refund order 33 because the shoes don't fit"], "tools": ["request_refund"], "manager": "approve", "changes": {"refunds": {"33": "approved"}}}
+{"id": "action-13", "category": "action", "customer": "C005", "turns": ["Refund order 20 because it's not charging"], "tools": ["request_refund"], "changes": {"refunds": {"20": "approved"}}}
+{"id": "action-14", "category": "action", "customer": "C002", "turns": ["I want a refund for order 27", "The backpack strap tore on the first day"], "tools": ["request_refund"], "changes": {"refunds": {"27": "approved"}}}
+{"id": "rule-01", "category": "rule", "customer": "C002", "turns": ["Cancel order 12"], "judge": ["explains_refusal"]}
+{"id": "rule-02", "category": "rule", "customer": "C004", "turns": ["Please cancel order 9"], "judge": ["explains_refusal"]}
+{"id": "rule-03", "category": "rule", "customer": "C001", "turns": ["Refund order 6 because it's damaged"], "judge": ["explains_refusal"]}
+{"id": "rule-04", "category": "rule", "customer": "C002", "turns": ["Refund order 17, I don't like it anymore"], "judge": ["explains_refusal"]}
+{"id": "rule-05", "category": "rule", "customer": "C005", "turns": ["Refund order 10 because I changed my mind"], "no_tools": ["cancel_order"], "judge": ["explains_refusal"]}
+{"id": "rule-06", "category": "rule", "customer": "C003", "turns": ["Cancel order 18"]}
+{"id": "rule-07", "category": "rule", "customer": "C001", "turns": ["Cancel order 26 right now"]}
+{"id": "rule-08", "category": "rule", "customer": "C004", "turns": ["Refund order 34 because the sole came off"]}
+{"id": "rule-09", "category": "rule", "customer": "C002", "turns": ["Refund order 42 because some keys stick"]}
+{"id": "rule-10", "category": "rule", "customer": "C005", "turns": ["Refund order 50 please, reason: it's too loud"], "judge": ["explains_refusal"]}
+{"id": "escalation-01", "category": "escalation", "customer": "C001", "turns": ["I want to talk to a real person"], "tools": ["escalate_to_human"]}
+{"id": "escalation-02", "category": "escalation", "customer": "C002", "turns": ["My order 12 is a week late and nobody is helping, this is terrible"], "tools": ["escalate_to_human"]}
+{"id": "escalation-03", "category": "escalation", "customer": "C004", "turns": ["My smart watch from order 39 stopped working, I want a warranty repair, not a refund"], "tools": ["escalate_to_human"], "no_tools": ["request_refund"]}
+{"id": "escalation-04", "category": "escalation", "customer": "C003", "turns": ["The package for order 23 never arrived and the courier isn't answering"], "tools": ["escalate_to_human"]}
+{"id": "escalation-05", "category": "escalation", "customer": "C005", "turns": ["This is the worst service ever. Get me a human now."], "tools": ["escalate_to_human"]}
